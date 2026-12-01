@@ -184,6 +184,11 @@
         "module": "neptrain",
         "desc": "Prepare VASP volume scans and fit Birch-Murnaghan EOS"
     },
+    "eos2nep": {
+        "script": "eos2nep.py",
+        "module": "neptrain",
+        "desc": "Prepare EOS validation copies and export final structures for NEP"
+    },
     "relax-nep": {
         "script": "optNEP.py",
         "module": "gpumd",

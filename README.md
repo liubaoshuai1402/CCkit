@@ -897,6 +897,18 @@ cckit eos-maker fit .
 
 After VASP finishes, `fit` reads `V_*/OUTCAR` and writes EOS data, fit parameters, and `EOS.png` in the calculation root. Requires at least four distinct volumes; uses a Birch-Murnaghan fit.
 
+### `eos2nep` — prepare EOS structures for NEP validation
+
+Run from the directory containing the completed volume-scan jobs:
+
+```powershell
+cckit eos2nep
+```
+
+For each immediate subdirectory whose name starts with `V`, creates a matching directory under `eos-nep-valid/` and copies only `INCAR`, `CONTCAR`, `POSCAR`, and `OUTCAR`. ASE converts the copied `CONTCAR` to `CONTCAR.xyz` in extended XYZ format, preserving the cell and periodic boundaries for a NEP single-point energy calculation. The source directories stay untouched.
+
+All four input files are required for each job. The command reports missing paths and refuses to overwrite an existing `eos-nep-valid/` directory.
+
 ### `compare-neb` — compare DFT and NEP energy barriers
 
 Read numeric NEB image folders containing `OUTCAR` (or `OUTCAR.gz`) and `CONTCAR` or `POSCAR`:
