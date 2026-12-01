@@ -1,6 +1,6 @@
 # CCkit 功能说明：
 # 将轨迹拆分为 POSCAR；输入文件旁有 INCAR 时同时准备 VASP 单点计算目录。
-"""Write one POSCAR per trajectory frame, optionally copying VASP inputs."""
+"""Write velocity-free POSCARs per trajectory frame, optionally copying VASP inputs."""
 
 import argparse
 import shutil
@@ -45,6 +45,9 @@ def prepare_sp(
         number_path.mkdir(parents=True)
         for source in source_files:
             shutil.copy2(source, number_path / source.name)
+        atoms = atoms.copy()
+        # ASE stores atomic velocities as momenta; omit them from single-point inputs.
+        atoms.arrays.pop("momenta", None)
         write_vasp(number_path / "POSCAR", atoms, direct=True, sort=True)
 
     print(f"Created {len(structures)} POSCAR directories in {singlepoint_path}")
@@ -52,7 +55,7 @@ def prepare_sp(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Split a trajectory into POSCAR files; copy VASP inputs when INCAR is present."
+        description="Split a trajectory into velocity-free POSCARs; copy VASP inputs when INCAR is present."
     )
     parser.add_argument("input", type=Path, help="Input trajectory with cell information")
     parser.add_argument("--slice", default=":", help="ASE frame slice (default: all frames)")

@@ -1,214 +1,292 @@
 {
     "generate-strain": {
         "script": "generate_strain.py",
+        "module": "model",
         "desc": "Generate strain structures"
     },
     "generate-ysz": {
         "script": "generate_YSZ.py",
+        "module": "model",
         "desc": "Generate YSZ type structures"
     },
     "generate-vacancy": {
         "script": "generate_vacancy.py",
+        "module": "model",
         "desc": "Generate vacancy structures"
     },
     "generate-substitute": {
         "script": "generate_substitute.py",
+        "module": "model",
         "desc": "Generate substitute structures"
     },
     "generate-sol":{
         "script": "generate_sol.py",
+        "module": "model",
         "desc": "Generate all possible solution structures"
     },
     "atat-sqs": {
         "script": "atat_sqs.py",
+        "module": "model",
         "desc": "Prepare fixed-cell ATAT SQS jobs from POSCAR"
     },
     "convert-xyz-sp": {
         "script": "convert_xyz_singlepoint.py",
+        "module": "vasp",
         "desc": "Generate singlepoint structure"
     },
     "convert-vasp-sp": {
         "script": "convert_vasp_singlepoint.py",
+        "module": "vasp",
         "desc": "Sample VASP ionic structures into single-point POSCAR jobs"
     },
     "line-dimer": {
         "script": "line_dimer.py",
+        "module": "model",
         "desc": "add a dimer along a line defined by two atoms"
     },
     "supercell": {
         "script": "generate_supercell.py",
+        "module": "model",
         "desc": "Generate supercell"
+    },
+    "vacuum-slab": {
+        "script": "build_vacuum_slab.py",
+        "module": "model",
+        "desc": "Build a slab with a vacuum gap for VASP"
     },
     "add-atom": {
         "script": "add_atom.py",
+        "module": "model",
         "desc": "Add an atom by position, the center of two to five atoms, or along an M-O line"
     },
     "remove-atom": {
         "script": "remove_atom.py",
+        "module": "model",
         "desc": "Remove atoms from structure"
     },
     "save-atoms": {
         "script": "save_atoms.py",
+        "module": "model",
         "desc": "Save atoms within a radius of a selected atom"
     },
     "substitute-atom": {
         "script": "substitute_atom.py",
+        "module": "model",
         "desc": "Substitute atoms in structure"
     },
     "global-bond": {
         "script": "global_bond_analysis.py",
+        "module": "analysis",
         "desc": "Perform global bond analysis"
     },
     "local-bond": {
         "script": "local_bond_analysis.py",
+        "module": "analysis",
         "desc": "Perform local bond analysis"
     },
     "surface-bond": {
         "script": "surface_bond_analysis.py",
+        "module": "analysis",
         "desc": "Analyze layer-resolved metal-oxygen lengths in a slab POSCAR"
+    },
+    "oxygen-bvs": {
+        "script": "oxygen_bvs.py",
+        "module": "analysis",
+        "desc": "Calculate oxygen bond-valence sums and their averages"
+    },
+    "plot-cohp": {
+        "script": "plot_cohp_dos.py",
+        "module": "analysis",
+        "desc": "Plot orbital-resolved COHP and DOS with optional vacuum alignment"
+    },
+    "plot-dos": {
+        "script": "plot_dos.py",
+        "module": "analysis",
+        "desc": "Plot total or projected DOS with optional vacuum alignment"
+    },
+    "plot-band": {
+        "script": "plot_band.py",
+        "module": "analysis",
+        "desc": "Plot VASPKIT bands with high-symmetry ticks and spin channels"
     },
     "dft1-to-nep": {
         "script": "dft_to_nep.py",
+        "module": "neptrain",
         "desc": "Recursively sample OUTCAR or VASP XML results into extended XYZ"
     },
     "dft2-to-nep": {
         "script": "dft2_to_nep.py",
+        "module": "neptrain",
         "desc": "Sample ionic steps from one OUTCAR or VASP XML file into extended XYZ"
     },
     "hydrogen-state": {
         "script": "count_H_state.py",
+        "module": "analysis",
         "desc": "Count the states of H atoms in structures"
     },
     "split-dataset": {
         "script": "split_dataset.py",
+        "module": "gpumd",
         "desc": "Split dataset into train, valid, test sets"
     },
     "group-type": {
         "script": "group_type.py",
+        "module": "gpumd",
         "desc": "Label XYZ atoms by element type across a folder"
     },
     "hydrogen-vacancy": {
         "script": "count_H_vacancy.py",
+        "module": "analysis",
         "desc": "Count interstitial H atoms in structures"
     },
     "cluster-connect": {
         "script": "cluster_connectivity.py",
+        "module": "analysis",
         "desc": "Perform cluster analysis on MD trajectories"
     },
     "cluster-size": {
         "script": "cluster_size_numbers.py",
+        "module": "analysis",
         "desc": "Calculate cluster size numbers from MD trajectories"
     },
     "find-vacancy": {
         "script": "find_vacancy.py",
+        "module": "analysis",
         "desc": "Locate oxygen vacancies using reference-site matching or density deficits"
     },
     "seg-cal": {
         "script": "seg_cal.py",
+        "module": "analysis",
         "desc": "Calculate average grain-boundary segregation concentration"
     },
     "average-cell": {
         "script": "average_cell.py",
+        "module": "gpumd",
         "desc": "Average cell from NPT simulation using thermo.out"
     },
     "average-stress": {
         "script": "average_stress.py",
+        "module": "gpumd",
         "desc": "Average stress from NPT simulation using thermo.out"
     },
     "compare-neb": {
         "script": "nebDFTvsNEPplot.py",
+        "module": "neptrain",
         "desc": "Plot DFT vs NEP energy barriers for NEB results"
     },
     "compare-eos": {
         "script": "eosDFTvsNEPplot.py",
+        "module": "neptrain",
         "desc": "Plot DFT vs NEP energy for EOS results"
     },
     "eos-maker": {
         "script": "eos_maker.py",
+        "module": "neptrain",
         "desc": "Prepare VASP volume scans and fit Birch-Murnaghan EOS"
-    },
-    "prepare-sp": {
-        "script": "PrepareSP.py",
-        "desc": "Prepare single-point calculation structures"
     },
     "relax-nep": {
         "script": "optNEP.py",
+        "module": "gpumd",
         "desc": "Structure relaxation by NEP and calorine"
     },
     "config-type": {
         "script": "add_config_type.py",
+        "module": "neptrain",
         "desc": "Add a Config_type label to structures or trajectories"
     },
     "neb-movie": {
         "script": "nebmovie.py",
+        "module": "neb",
         "desc": "Generate movie from NEB image directories"
     },
     "align-neb": {
         "script": "nebalign.py",
+        "module": "neb",
         "desc": "Align NEB images"
     },
-    "make-neb": {
+    "neb-make": {
         "script": "nebmake.py",
-        "desc": "Generate NEB images"
+        "module": "neb",
+        "desc": "Generate numbered NEB images under ./neb/"
+    },
+    "neb-conti": {
+        "script": "neb_conti.py",
+        "module": "neb",
+        "desc": "Copy CONTCAR to POSCAR in numbered NEB image directories"
     },
     "png-to-mp4": {
         "script": "PNGtoMP4.py",
+        "module": "neb",
         "desc": "Convert Png to MP4"
     },
     "merge-xyz": {
         "script": "catxyz.py",
+        "module": "neptrain",
         "desc": "cat xyz files into one"
     },
     "reset-vasp": {
         "script": "reset_vasp.py",
+        "module": "vasp",
         "desc": "Preview and confirm VASP cleanup with optional extra files to keep"
     },
     "compare-vasp-ef": {
         "script": "compare_ef.py",
+        "module": "vasp",
         "desc": "Compare energy and force results from VASP calculations"
     },
     "move-crystal": {
         "script": "move_crystal.py",
+        "module": "model",
         "desc": "Move selected atom to origin by translating whole structure"
     },
     "fix-surface": {
         "script": "fix_surface.py",
+        "module": "vasp",
         "desc": "Fix atoms by fractional z range"
     },
     "fix-interface": {
         "script": "fix_interface.py",
+        "module": "vasp",
         "desc": "Fix atoms by fractional z range (fix two interfaces)"
     },
     "sort-poscar": {
         "script": "sort_poscar.py",
+        "module": "vasp",
         "desc": "Sort POSCAR by element type"
     },
     "prepare-vasp-batch": {
         "script": "prepare_high_throughput.py",
+        "module": "vasp",
         "desc": "Distribute VASP input files to all POSCAR directories"
     },
     "pre-relax": {
         "script": "pre_relax.py",
+        "module": "vasp",
         "desc": "Back up INCAR and set short pre-relaxation parameters"
     },
     "vasp-displacement": {
         "script": "vasp_displacement.py",
+        "module": "vasp",
         "desc": "Report POSCAR to CONTCAR atomic displacements"
     },
     "check-convergence": {
         "script": "check_convergence.py",
+        "module": "vasp",
         "desc": "Report VASP ionic convergence and normal completion counts"
     },
     "inspect-energy": {
         "script": "inspect_energy.py",
+        "module": "vasp",
         "desc": "Plot completed VASP ionic-step energies from OSZICAR or OUTCAR"
     },
     "inspect-force": {
         "script": "inspect_force.py",
+        "module": "vasp",
         "desc": "Plot maximum atomic force components and magnitudes at VASP ionic steps"
     },
     "check-stress": {
         "script": "check_stress.py",
+        "module": "vasp",
         "desc": "Report final VASP cell stress and pressure in GPa"
     }
 }

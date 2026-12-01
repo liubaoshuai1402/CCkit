@@ -17,7 +17,7 @@ _cckit_completions() {
     # 第二个单词，补全功能函数
     if [[ $COMP_CWORD == 1 ]]; then
         if command -v cckit >/dev/null 2>&1; then
-            cmds=$(cckit --listall 2>/dev/null | sed -n 's/^- \([^:]*\):.*/\1/p')
+            cmds=$(cckit --list-commands 2>/dev/null)
             COMPREPLY=( $(compgen -W "$cmds" -- "$cur") )
         fi
         return 0

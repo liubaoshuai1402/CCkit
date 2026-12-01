@@ -121,13 +121,13 @@ Run `cckit` without arguments to open the interactive menu.
 
 ### Command-line usage
 
-List all registered commands:
+Browse registered commands by module, with aligned descriptions:
 
 ```powershell
 cckit --listall
 ```
 
-Command names and their script mappings are defined in `tools.json`. The launcher locates the mapped script under `CCkit_PATHS` and forwards the remaining arguments to it.
+For shell scripts, `cckit --list-commands` prints one command name per line. Command names, module labels, and script mappings are defined in `tools.json`. The launcher locates the mapped script under `CCkit_PATHS` and forwards the remaining arguments to it.
 
 Check a command's help message before running it:
 
@@ -177,7 +177,7 @@ cckit split-dataset dataset.xyz --valid_ratio 0.1 --test_ratio 0.1 --shuffle
 Generate NEB images between two structures:
 
 ```powershell
-cckit make-neb POSCAR_initial POSCAR_final -n 5
+cckit neb-make POSCAR_initial POSCAR_final -n 5
 ```
 
 Prepare an EOS volume scan, then fit the completed calculations:
@@ -215,7 +215,9 @@ cckit convert-xyz-sp trajectory.xyz --submit vasp.pbs
 cckit convert-xyz-sp trajectory.xyz --slice 500::100 --submit vasp.pbs --KPOINTS
 ```
 
-Writes sorted structures to `singlepoint/<frame>/POSCAR` beside the trajectory; existing job directories are rejected. If `INCAR` is present there, also provide `POTCAR` and the `--submit` script; `--KPOINTS` includes the k-point file. The last example selects every 100th frame from frame 500.
+Writes sorted structures with velocity information removed to `singlepoint/<frame>/POSCAR` beside the trajectory; existing job directories are rejected. If `INCAR` is present there, also provide `POTCAR` and the `--submit` script; `--KPOINTS` includes the k-point file. The last example selects every 100th frame from frame 500.
+
+Use `cckit convert-xyz-sp train.xyz` in place of the removed `prepare-sp` command. ZIP packaging is no longer automatic.
 
 ### `convert-vasp-sp` — sample ionic steps into single-point jobs
 
@@ -454,6 +456,18 @@ cckit supercell POSCAR 2 2 2 --output supercell.xyz
 
 Reads one structure; defaults to `supercell.xyz` in the current directory.
 
+### `vacuum-slab` — build a slab for vacuum-level calculations
+
+Make four repeats of the input cell along its `c` axis, place the bottom layer at fractional coordinate zero, and leave 20 Å of vacuum above the slab.
+
+```powershell
+cckit vacuum-slab POSCAR c 4 20
+```
+
+Choose `a`, `b`, or `c` from the input lattice. The gap is measured perpendicular to the two unchanged lattice vectors, from the outermost atoms of one slab to those of the next. The cut follows the input cell boundary. Check whether the two exposed terminations are equivalent before computing a vacuum level.
+
+Writes a VASP structure to `POSCAR_slab` beside the input. Use `-o` for a new name or path. Bare names stay beside the input, and existing files are kept.
+
 ### `add-atom` — place one atom by position or geometry
 
 `position` uses Cartesian coordinates. `center`, `tricenter`, `quadcenter`, and `pentacenter` use the geometric center of two, three, four, or five indexed atoms, respectively. `OH` places an atom from O along M→O, and `rOH` places it from O along O→M.
@@ -586,6 +600,63 @@ Uses one element-to-ID mapping across the folder and writes `*_group.xyz` / `*_g
 
 Explore bonds, hydrogen, vacancies, clusters, and segregation. Bond, hydrogen, and vacancy analyses need cell information. Outputs go to the **current directory** unless noted otherwise.
 
+### `plot-cohp` — compare COHP and DOS
+
+Draw −COHP alone or place −COHP and projected DOS side by side on a shared vertical energy axis, following [Tian et al., Figure 3](https://doi.org/10.1021/jacs.6c14215). The −COHP horizontal axis is symmetric and scales automatically by default. Use `--cohp-xmax 1.5` to fix it at −1.5 to +1.5 eV.
+
+```powershell
+cckit plot-cohp ./calculation --pair Zr-O --orbital all -o zr-o-all.png
+cckit plot-cohp ./calculation --pair Zr-O --orbital 4d/2p --icohp 4d2p --center O2p --cohp-xmax 1.5 -o zr-o-4d-2p.png
+```
+
+The command finds a `COHPCAR.lobster` or a uniquely named COHP file, including in `cohp/`. Use `--cohp FILE` to choose among several renamed files. It looks for LOBSTER `DOSCAR.lobster` / `DOSCAR.LSO.lobster`, VASPKIT `PDOS_*.dat` / `TDOS.dat`, or VASP `DOSCAR` in the calculation folder or its `dos/` or `cohp/` subfolder. `.gz` inputs are accepted. Use `--dos PATH` for a separate DOS source and `--list` for available bond IDs and orbitals. DOS energy is relative to the Fermi level by default. Use `--fermi EV` (also `--dos-fermi EV`) if your VASPKIT export uses unshifted energies.
+
+By default, bonds are averaged within each element pair and spin channels are added. `--pair Zr2-O4` or `--bond 1 3` restricts the bonds, `--per-bond` draws them separately, and `--aggregate sum` adds their contributions. Orbital selectors follow the order of `--pair`. Use `/` between orbitals, e.g. `4d/2p` or `dx2-y2/px`. The files must contain the requested projections. A DOS source that only contains total DOS gives a total DOS panel. COHP and DOS should come from the same structure and atom order.
+
+`--orbital all` sums recorded components into shell pairs for COHP (e.g. `4d/2p`) and shells for pDOS (e.g. `Zr:4d` and `O:2p`). If the input omits principal quantum numbers, labels use `s`, `p`, or `d`. A shell pair recorded for only some selected bonds shows its contributing bond count. Total curves are used when orbital data were not saved, and `--pdos` can override the automatic selection.
+
+`--icohp 4d2p` (or `4d/2p`) reports the cumulative **−ICOHP** at the Fermi level for the selected bonds. Positive values indicate net bonding, and the default is eV per bond. `--center O2p` reports the DOS-weighted band center using the recorded energies below the Fermi level, relative to that level. Use `--center O:p` when the DOS labels omit principal quantum numbers. Both options can be repeated. Their values appear below the plot and are independent of `--energy-range`.
+
+To compare DOS between structures on a common vacuum scale, export the bulk DOS from VASPKIT with `SET_FERMI_ENERGY_ZERO .FALSE.` in `~/.vaspkit`. Point `--dos` at the resulting `PDOS_*.dat` or `TDOS.dat` files. The numbers after `--align-vacuum` are the slab's vacuum potential and solid-interior average potential in eV, in that order.
+
+```powershell
+cckit plot-cohp ./calculation --pair Zr-O --orbital 4d/2p --dos ./calculation/vaspkit_bulk --align-vacuum 7.973 -7.228 --fermi 10.9820 --center O:p
+```
+
+With vacuum alignment, use `--fermi EV` for a metal or `--vbm EV` for a semiconductor. Supply the level on the raw bulk energy scale. The function subtracts `E_vac - V_int` from the DOS energies and the supplied level. The DOS panel marks the aligned Fermi level or VBM. `--center` integrates from the lowest tabulated energy through that level and reports the center relative to vacuum. If you omit both options, the Fermi energy from a matching bulk `DOSCAR` beside the exports is used when available.
+
+The vacuum-aligned DOS panel defaults to −14 to 0 eV. Use `--dos-energy-range MIN MAX` for DOS and `--energy-range MIN MAX` for COHP relative to its Fermi level. LOBSTER DOS inputs use the Fermi-referenced mode.
+
+Writes `cohp_dos.png`, `cohp.png` without DOS, or `cohp_dos_vacuum.png` with vacuum alignment beside the input at 600 dpi. Bare output filenames use the same directory, and a plot at the chosen path is replaced. Requires NumPy and matplotlib, plus ASE for LOBSTER or VASP DOSCAR files.
+
+### `plot-dos` — plot total or projected DOS
+
+Draw a standalone DOS figure from VASP `DOSCAR`, LOBSTER `DOSCAR.lobster`, or VASPKIT `TDOS.dat` and `PDOS_*.dat`. Give a DOS file or a directory. The command also searches its `dos/` and `cohp/` subdirectories.
+
+```powershell
+cckit plot-dos ./calculation
+cckit plot-dos ./calculation/vaspkit_bulk --pdos Zr:d --pdos O:p --align-vacuum 7.973 -7.228 --fermi 10.9820 --center O:p
+```
+
+Plots total DOS when available or element projections otherwise. Use `--orbital all` to plot available shells and `--list` to inspect projection names. With vacuum alignment, use unshifted VASPKIT exports and supply the raw bulk `--fermi` or `--vbm` as the integration cutoff. `--energy-range MIN MAX` sets the displayed window on the chosen energy axis. Band centers use the recorded DOS through the cutoff.
+
+Writes `dos.png` or `dos_vacuum.png` at 600 dpi beside the selected DOS data. Use `-o` to name the figure.
+
+### `plot-band` — plot a VASPKIT band structure
+
+Draw a band structure from `BAND.dat` and `KLABELS` in the current directory or at a specified path. An accompanying `KLINES.dat` refines the high-symmetry tick positions. The plot uses light-blue bands and a red dashed line for the Fermi level.
+
+```powershell
+cckit plot-band
+cckit plot-band ./calculation/band/BAND.dat --energy-range -3 3 --title "h-ZrO" -o band.pdf
+```
+
+The default window is −5 to 5 eV relative to the Fermi level. When present, `BAND_GAP` supplies the reported original Fermi energy (the TOTAL value for a spin-polarized calculation). VASPKIT normally shifts `BAND.dat` to the Fermi level. For an unshifted export, use `--unshifted` to subtract the value from `BAND_GAP`, or `--fermi EV` to supply it manually.
+
+Spin channels share the same style by default. Use `--spin both` to distinguish them or `--spin up` / `--spin down` to isolate one channel.
+
+Writes `band.png` at 600 dpi beside `BAND.dat`. Use `-o` for PNG, PDF or SVG. Bare output names go beside the data, and an existing figure at the chosen path is replaced. Requires NumPy and Matplotlib.
+
 ### `global-bond` — bond lengths across a trajectory
 
 Collect distances from each atom of element A to neighboring atoms of element B within a cutoff, across **all frames** of an ASE-readable input:
@@ -625,6 +696,19 @@ Plot text uses bold Arial, with metal-specific panel titles and axis labels such
 The absolute KDE bandwidth defaults to **0.02 Å**, adjustable with `--bandwidth` for narrow or separated peaks. This smoothing also handles a single bond or identical lengths. The bandwidth describes plotting resolution. Layers without bonds are retained in the report.
 
 Writes `bonds.txt` (individual lengths, zero-based site indices and oxygen image shifts), `layers.txt` (membership, coordination and descriptive statistics), `histogram.txt` (group centers, counts and display widths), `kde.txt` (sampled density curves) and `distributions_*.png` into `<input-stem>_surface_bonds/` beside the input. Bare `-o` names also resolve beside the input. Existing output directories are refused. Requires pymatgen, NumPy and matplotlib.
+
+### `oxygen-bvs` — bond-valence sums of oxygen sites
+
+Use pymatgen to calculate the bond-valence sum (BVS) of each oxygen site in an ordered structure such as POSCAR, CONTCAR, or CIF.
+
+```powershell
+cckit oxygen-bvs CONTCAR
+cckit oxygen-bvs ./strained/CONTCAR --cutoff 3.5 -o strained_bvs.txt
+```
+
+The periodic neighbor cutoff defaults to **4 Å**. The report lists each oxygen's zero-based index in the full structure, signed BVS, and absolute BVS. The terminal and report give the oxygen count and arithmetic means of both columns. POSCAR and CONTCAR inputs require element symbols.
+
+Writes `<input-stem>_oxygen_bvs.txt` beside the structure. Bare `-o` filenames also resolve beside the input. An existing report at the chosen path is replaced.
 
 ### `hydrogen-state` — classify hydrogen in each frame
 
@@ -693,7 +777,7 @@ Unfinished and **not available as a command**: lacks a CLI and a required NumPy 
 
 ## NEB module: command reference
 
-Prepare migration paths and visualize NEB images. Outputs go to the **current directory** unless specified. `neb-movie` accepts `0` or `1` rather than `-h`.
+Prepare migration paths and visualize NEB images. `neb-movie` accepts `0` or `1` rather than `-h`.
 
 ### `align-neb` — align vacancy-migration endpoints
 
@@ -705,19 +789,31 @@ cckit align-neb POSCAR 12 35 -e O
 
 Writes atom-aligned endpoints to `POSCAR0` and `POSCAR1`; use `-o0` / `-o1` for other paths. Both selected sites must contain the chosen element, with at least one more atom of that element remaining.
 
-### `make-neb` — interpolate NEB image structures
+### `neb-make` — interpolate NEB image structures
 
 Interpolate between endpoint structures that have the same atom count, element order, and cell:
 
 ```powershell
-cckit make-neb POSCAR0 POSCAR1 -n 5 -t 0.5
+cckit neb-make POSCAR0 POSCAR1 -n 5 -t 0.5
 ```
 
-`-n 5` creates five intermediate images plus the endpoints: `00/POSCAR` through `06/POSCAR`. Uses periodic minimum-image interpolation; `-t` sets endpoint autosort tolerance in Å. **Existing image POSCARs are replaced.**
+`-n 5` creates five intermediate images plus the endpoints, from `neb/00/POSCAR` through `neb/06/POSCAR` under the directory where you run the command. Uses periodic minimum-image interpolation, and `-t` sets endpoint autosort tolerance in Å. **POSCARs at the generated paths are replaced.** If you rerun with fewer images, any surplus directories from the previous run remain.
+
+Use `neb-make` in place of `make-neb` in existing workflows.
+
+### `neb-conti` — prepare NEB images for a restart
+
+Run from the NEB calculation directory that contains `00`, `01`, `02`, and the other image directories:
+
+```powershell
+cckit neb-conti
+```
+
+Copies each non-empty `CONTCAR` in the numbered subdirectories directly below the current directory to `POSCAR` alongside it. **Existing POSCARs at those paths are overwritten.** Images with missing or empty `CONTCAR` files are skipped. The command lists every `POSCAR` it wrote.
 
 ### `neb-movie` — collect NEB images into a trajectory
 
-Run from a directory containing numeric image subdirectories:
+Run from a directory containing numeric image subdirectories. For images created by `neb-make`, first change to the generated `neb/` directory.
 
 ```powershell
 cckit neb-movie 0
@@ -787,16 +883,6 @@ cckit config-type dataset.xyz bulk --slice 0:100
 ```
 
 Labels all frames by default; the example selects frames 0–99. Writes `<input-stem>_config_type.extxyz` beside the input; `-o` selects another path.
-
-### `prepare-sp` — split an XYZ dataset into VASP structures
-
-Convert each frame of an XYZ dataset into a numbered VASP calculation directory:
-
-```powershell
-cckit prepare-sp -i train.xyz --out singlepoint
-```
-
-Writes `singlepoint/<frame>/POSCAR` and `singlepoint.zip` in the current directory. Creates structures only; use `prepare-vasp-batch` to add calculation inputs. **Existing numbered POSCARs are replaced.**
 
 ### `eos-maker` — prepare and fit a VASP volume scan
 

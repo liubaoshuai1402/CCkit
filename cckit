@@ -6,6 +6,8 @@ import os
 import json
 import pathlib
 import shlex
+import shutil
+import textwrap
 import traceback
 
 # ====== load toos.json ======
@@ -18,6 +20,60 @@ def load_config():
         return json.load(f)
 
 CONFIG = load_config()
+
+COMMAND_MODULES = {
+    "vasp": "VASP Workflows",
+    "model": "Structure Modeling",
+    "gpumd": "GPUMD",
+    "analysis": "Structure and Trajectory Analysis",
+    "neb": "NEB",
+    "neptrain": "NEP Training",
+    "other": "Other Commands",
+}
+
+
+def print_command_reference() -> None:
+    """Print the command catalog grouped by module, with wrapped descriptions."""
+    grouped: dict[str, list[tuple[str, str]]] = {
+        module: [] for module in COMMAND_MODULES
+    }
+    for command, info in sorted(CONFIG.items()):
+        metadata = info if isinstance(info, dict) else {}
+        module = metadata.get("module", "other")
+        if module not in grouped:
+            module = "other"
+        grouped[module].append((command, metadata.get("desc", "")))
+
+    sections = [
+        (title, grouped[module])
+        for module, title in COMMAND_MODULES.items()
+        if grouped[module]
+    ]
+    width = max(20, min(shutil.get_terminal_size(fallback=(96, 24)).columns, 100))
+    command_width = max(map(len, CONFIG), default=0)
+    column_indent = " " * (command_width + 5)
+    stacked = width - len(column_indent) < 28
+    description_indent = "    " if stacked else column_indent
+
+    print("CCkit Command Reference")
+    print(f"{len(CONFIG)} commands / {len(sections)} sections")
+    for title, commands in sections:
+        heading = f"{title} ({len(commands)})"
+        print(f"\n{heading}")
+        print("-" * min(len(heading), width))
+        for command, description in commands:
+            if stacked or not description:
+                print(f"  {command}")
+            if description:
+                prefix = description_indent if stacked else f"  {command:<{command_width}}   "
+                print(textwrap.fill(
+                    description,
+                    width=width,
+                    initial_indent=prefix,
+                    subsequent_indent=description_indent,
+                ))
+    print("\nRun cckit <command> -h for command options.")
+
 
 # ====== find function script ======
 def find_script(script_name):
@@ -98,21 +154,20 @@ def menu_mode():
 def main():
     parser = argparse.ArgumentParser(prog="cckit", description="Welcome to CCkit")
 
-    parser.add_argument("--listall", action="store_true", help="List all available functions")
-    parser.add_argument("func", nargs="?", help=f"functions (available:{', '.join(CONFIG.keys())})")
+    parser.add_argument("--listall", action="store_true", help="List commands by module")
+    parser.add_argument("--list-commands", action="store_true", help="List command names, one per line")
+    parser.add_argument("func", nargs="?", help="Command to run (see --listall)")
     parser.add_argument("extra", nargs=argparse.REMAINDER, help="parameters flow to function scripts")
 
     args = parser.parse_args()
 
     if args.listall:
-        print("Available functions:")
-        for func, info in CONFIG.items():
-            if isinstance(info, dict):
-                desc = info.get("desc", "")
-            else:
-                desc = ""
-            print(f"- {func}: {desc}")
-        sys.exit(0)
+        print_command_reference()
+        return
+    if args.list_commands:
+        for command in sorted(CONFIG):
+            print(command)
+        return
     if not args.func:
         menu_mode()
     else:

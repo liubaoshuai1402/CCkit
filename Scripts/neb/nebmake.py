@@ -1,7 +1,10 @@
 # CCkit 功能说明：
-# 根据初态和终态结构插值生成 NEB 图片目录，并统计初末结构对应原子的距离差总和。
-import os
+# 根据初态和终态结构插值生成 NEB 图像目录，并统计初末结构对应原子的距离差总和。
+"""Interpolate endpoint structures and write numbered POSCARs under ./neb/."""
+
 import argparse
+from pathlib import Path
+
 import numpy as np
 from pymatgen.core import Structure
 
@@ -15,8 +18,11 @@ def compute_total_displacement(start: Structure, end: Structure) -> tuple[np.nda
     return per_atom, float(per_atom.sum())
 
 
-def main():
-    parser=argparse.ArgumentParser(description="Generate NEB images by pymatgen interpolation.")
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="cckit neb-make",
+        description="Interpolate NEB images and write numbered POSCARs under ./neb/.",
+    )
     parser.add_argument("initial",help="Initial POSCAR")
     parser.add_argument("final",help="Final POSCAR")
     parser.add_argument("-n","--nimages",type=int,default=5)
@@ -36,15 +42,17 @@ def main():
     # 用插值生成的端点结构：autosort 后 images[-1] 与 images[0] 的原子顺序一致，按下标即对应原子。
     _, total_distance = compute_total_displacement(images[0], images[-1])
 
-    for i,img in enumerate(images):
-        path=f"{i:02d}"
-        os.makedirs(path,exist_ok=True)
-        img.to(filename=f"{path}/POSCAR",fmt="poscar")
+    output_dir = Path.cwd() / "neb"
+    for index, image in enumerate(images):
+        image_dir = output_dir / f"{index:02d}"
+        image_dir.mkdir(parents=True, exist_ok=True)
+        image.to(filename=image_dir / "POSCAR", fmt="poscar")
 
     print("========== NEB path interpolated by pymatgen==========")
     print(f"Initial : {args.initial}")
     print(f"Final   : {args.final}")
-    print(f"Images  : {len(images)-1}")
+    print(f"Images  : {len(images)} (including endpoints)")
+    print(f"Output  : {output_dir}")
     print(f"autosort tolerance : {args.tol} Angstrom")
     print(f"Total distance difference (initial -> final): {total_distance:.3f} Angstrom")
     print("=========================")
