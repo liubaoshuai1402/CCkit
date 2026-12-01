@@ -189,6 +189,11 @@
         "module": "neptrain",
         "desc": "Prepare EOS validation copies and export final structures for NEP"
     },
+    "neb2nep": {
+        "script": "neb2nep.py",
+        "module": "neptrain",
+        "desc": "Prepare NEB validation copies and export image structures for NEP"
+    },
     "relax-nep": {
         "script": "optNEP.py",
         "module": "gpumd",

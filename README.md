@@ -909,6 +909,18 @@ For each immediate subdirectory whose name starts with `V`, creates a matching d
 
 All four input files are required for each job. The command reports missing paths and refuses to overwrite an existing `eos-nep-valid/` directory.
 
+### `neb2nep` — prepare NEB images for NEP validation
+
+Run from the NEB calculation directory that contains the numbered image folders `00`, `01`, `02`, and so on:
+
+```bash
+cckit neb2nep
+```
+
+Creates matching copies under `neb-nep-valid/` and keeps `POSCAR` and `vasprun.xml` when present. If `CONTCAR` is missing or empty, copies the image's `POSCAR` to `CONTCAR` in the output folder. ASE exports each selected structure as `CONTCAR.xyz` in extended XYZ format with the cell and periodic boundaries. An image needs a non-empty `CONTCAR` or `POSCAR`.
+
+The command leaves the source directories intact and does not copy `INCAR` or `OUTCAR`. It reports the structure source and whether `vasprun.xml` was copied for each image. It refuses to overwrite an existing `neb-nep-valid/` directory.
+
 ### `compare-neb` — compare DFT and NEP energy barriers
 
 Read numeric NEB image folders containing `OUTCAR` (or `OUTCAR.gz`) and `CONTCAR` or `POSCAR`:
