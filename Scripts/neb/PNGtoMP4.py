@@ -1,37 +1,66 @@
 #!/usr/bin/env python3
-# CCkit 功能说明：
-# 将按序排列的 PNG 图片转换为 MP4 视频。
-import imageio.v2 as imageio
-import glob
-import os
-import re
+# CCkit 功能说明：将当前目录中按数字排序的 PNG 图片转换为 MP4 视频。
+"""Encode a directory of PNG frames with equal display times."""
+
 import argparse
+import math
+import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-def sort_key(x):
-    nums=re.findall(r'\d+',os.path.basename(x))
-    return int(nums[0]) if nums else 0
+import imageio.v2 as imageio
 
-def png2mp4(output="animation.mp4",fps=10):
-    files=sorted(glob.glob("*.png"),key=sort_key)
 
-    if not files:
+MIN_VIDEO_FPS = 30
+
+
+def sort_key(path: Path) -> tuple[int, str]:
+    """Sort using the first number in the filename and break ties by name."""
+    match = re.search(r"\d+", path.name)
+    return (int(match.group()) if match else 0, path.name)
+
+
+def png2mp4(output: str | Path = "animation.mp4", fps: float = 10) -> None:
+    """Show each input image for 1/fps seconds, encoding at 30 FPS or higher."""
+    if not math.isfinite(fps) or fps <= 0 or not math.isfinite(MIN_VIDEO_FPS / fps):
+        raise ValueError("--fps must be a finite, positive image rate.")
+
+    frames = sorted((path for path in Path.cwd().glob("*.png") if path.is_file()), key=sort_key)
+    if not frames:
         print("No PNG files found.")
         return
 
-    writer=imageio.get_writer(output,fps=fps)
+    # Use an integer multiple of the input image rate so each image takes
+    # exactly the same time, including the last image.
+    copies_per_image = max(1, math.ceil(MIN_VIDEO_FPS / fps))
+    video_fps = fps * copies_per_image
+    destination = Path(output).expanduser()
+    with TemporaryDirectory(prefix=".png-to-mp4-", dir=destination.parent) as temp_dir:
+        staged = Path(temp_dir) / destination.name
+        with imageio.get_writer(staged, fps=video_fps) as writer:
+            for path in frames:
+                print(f"Processing: {path.name}")
+                frame = imageio.imread(path)
+                for _ in range(copies_per_image):
+                    writer.append_data(frame)
+        staged.replace(destination)
 
-    for f in files:
-        print(f"Processing: {f}")
-        writer.append_data(imageio.imread(f))
+    print(f"Saved: {destination} ({len(frames)} images, {len(frames) / fps:.6g} s at {video_fps:.6g} video fps)")
 
-    writer.close()
-    print(f"Saved: {output}")
 
-if __name__=="__main__":
-    parser=argparse.ArgumentParser(description="Convert PNG images to MP4")
-    parser.add_argument("-o","--output",default="animation.mp4",help="output mp4 filename")
-    parser.add_argument("-f","--fps",type=float,default=1.5,help="frames per second")
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Convert PNG images in the current directory to MP4.")
+    parser.add_argument("-o", "--output", type=Path, default=Path("animation.mp4"), help="MP4 output path")
+    parser.add_argument(
+        "-f", "--fps", type=float, default=1.5,
+        help="input images shown per second (default: 1.5); encoded video runs at 30 FPS or higher",
+    )
+    args = parser.parse_args()
+    try:
+        png2mp4(args.output, args.fps)
+    except (OSError, ValueError, RuntimeError) as error:
+        parser.error(str(error))
 
-    args=parser.parse_args()
 
-    png2mp4(args.output,args.fps)
+if __name__ == "__main__":
+    main()

@@ -811,6 +811,21 @@ cckit neb-conti
 
 Copies each non-empty `CONTCAR` in the numbered subdirectories directly below the current directory to `POSCAR` alongside it. **Existing POSCARs at those paths are overwritten.** Images with missing or empty `CONTCAR` files are skipped. The command lists every `POSCAR` it wrote.
 
+### `neb-res` — summarize VASP NEB results
+
+Run from the completed NEB calculation directory containing `00`, `01`, and the remaining image folders:
+
+```bash
+cckit neb-res
+cckit neb-res --alt-dist
+```
+
+Reads VASP results using ASE, NumPy, SciPy, and Matplotlib. Writes `neb.dat`, `spline.dat`, `nebef.dat`, `exts.dat`, `mep.eps`, and structure movies (`movie.xyz`, `movie.vasp`, and `movie.XDATCAR` for fixed cells). For interior images, writes `fe.dat` and plots under `vaspgr/`. The terminal reports forward and reverse barriers using the fitted profile.
+
+Each image, including the endpoints, needs an `OUTCAR` (plain, `.gz`, or `.bz2`) and a `CONTCAR` or `POSCAR`. Energies use the last completed ionic step's `E0` (`sigma → 0`). The interpolation uses cubic Hermite splines with tangent forces, or energy-only PCHIP when tangent forces are unavailable. `--alt-dist` projects fixed-cell displacements onto the mean force between images. For SS-NEB, the command reads the reported `NEBCELL` distances and writes additional per-atom profiles.
+
+The original calculation files are read-only inputs. **A rerun replaces reports at the same paths.**
+
 ### `neb-movie` — collect NEB images into a trajectory
 
 Run from a directory containing numeric image subdirectories. For images created by `neb-make`, first change to the generated `neb/` directory.
@@ -830,7 +845,7 @@ Run in the directory containing the PNG frames:
 cckit png-to-mp4 -o neb_animation.mp4 -f 10
 ```
 
-Combines local PNGs in filename-number order. `-f` sets frames per second; defaults to `animation.mp4` at 1.5 fps.
+Combines local PNGs in filename-number order. `-f` sets how many source images to show per second. For example, `-f 1` holds each PNG for one second. The encoder repeats each image as needed to reach at least 30 video frames per second while keeping the same display time for every image. Defaults to `animation.mp4` and 1.5 source images per second.
 
 ## NEP training module: command reference
 
@@ -917,9 +932,9 @@ Run from the NEB calculation directory that contains the numbered image folders 
 cckit neb2nep
 ```
 
-Creates matching copies under `neb-nep-valid/` and keeps `POSCAR` and `vasprun.xml` when present. If `CONTCAR` is missing or empty, copies the image's `POSCAR` to `CONTCAR` in the output folder. ASE exports each selected structure as `CONTCAR.xyz` in extended XYZ format with the cell and periodic boundaries. An image needs a non-empty `CONTCAR` or `POSCAR`.
+Creates matching copies under `neb-nep-valid/` and keeps `POSCAR` when present. If `CONTCAR` is missing or empty, copies the image's `POSCAR` to `CONTCAR` in the output folder. ASE exports each selected structure as `CONTCAR.xyz` in extended XYZ format with the cell and periodic boundaries. An image needs a non-empty `CONTCAR` or `POSCAR`.
 
-The command leaves the source directories intact and does not copy `INCAR` or `OUTCAR`. It reports the structure source and whether `vasprun.xml` was copied for each image. It refuses to overwrite an existing `neb-nep-valid/` directory.
+For DFT energies, copies `OUTCAR` if present, or falls back to `vasprun.xml`. Only these exact filenames are eligible. If both are missing, the command reports that for the image and still exports its structure. The source directories and any existing `neb-nep-valid/` directory are kept intact.
 
 ### `compare-neb` — compare DFT and NEP energy barriers
 

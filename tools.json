@@ -224,6 +224,11 @@
         "module": "neb",
         "desc": "Copy CONTCAR to POSCAR in numbered NEB image directories"
     },
+    "neb-res": {
+        "script": "neb_res.py",
+        "module": "neb",
+        "desc": "Analyze VASP NEB energies, forces, convergence and structures"
+    },
     "png-to-mp4": {
         "script": "PNGtoMP4.py",
         "module": "neb",

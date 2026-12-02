@@ -12,8 +12,8 @@ OUTPUT_NAME = "neb-nep-valid"
 XYZ_NAME = "CONTCAR.xyz"
 
 
-def prepare_validation_set(root: Path, output_dir: Path) -> list[tuple[Path, str, bool]]:
-    """Return each exported XYZ path, its source filename, and whether XML was copied."""
+def prepare_validation_set(root: Path, output_dir: Path) -> list[tuple[Path, str, str | None]]:
+    """Return each exported XYZ path, its structure source, and the copied energy filename."""
     from ase.io import ParseError, read, write
 
     if output_dir.exists() or output_dir.is_symlink():
@@ -47,10 +47,13 @@ def prepare_validation_set(root: Path, output_dir: Path) -> list[tuple[Path, str
                 shutil.copy2(poscar, target_dir / "POSCAR")
             shutil.copy2(structure, target_dir / "CONTCAR")
 
-            xml_path = image_dir / "vasprun.xml"
-            has_xml = xml_path.is_file()
-            if has_xml:
-                shutil.copy2(xml_path, target_dir / xml_path.name)
+            energy_filename = None
+            for filename in ("OUTCAR", "vasprun.xml"):
+                energy_path = image_dir / filename
+                if energy_path.is_file():
+                    shutil.copy2(energy_path, target_dir / filename)
+                    energy_filename = filename
+                    break
 
             try:
                 # Read at the source so ASE can resolve element names from
@@ -68,7 +71,7 @@ def prepare_validation_set(root: Path, output_dir: Path) -> list[tuple[Path, str
             except (OSError, ParseError, ValueError, IndexError, RuntimeError) as error:
                 raise ValueError(f"Could not convert {structure}: {error}") from error
 
-            prepared.append((output_dir / image_dir.name / XYZ_NAME, structure.name, has_xml))
+            prepared.append((output_dir / image_dir.name / XYZ_NAME, structure.name, energy_filename))
 
         if output_dir.exists() or output_dir.is_symlink():
             raise FileExistsError(f"Output already exists: {output_dir}. Move it before retrying.")
@@ -82,7 +85,8 @@ def main() -> None:
         prog="cckit neb2nep",
         description=(
             f"Prepare numbered NEB images from the current directory under ./{OUTPUT_NAME}/. "
-            "Export CONTCAR.xyz using POSCAR if CONTCAR is missing or empty, and copy vasprun.xml if present."
+            "Export CONTCAR.xyz using POSCAR if CONTCAR is missing or empty. "
+            "Copy OUTCAR if present, otherwise copy vasprun.xml if present."
         ),
     )
     parser.parse_args()
@@ -97,9 +101,9 @@ def main() -> None:
         parser.error(str(error))
 
     print(f"Prepared {len(prepared)} NEB image folders in {output_dir}")
-    for path, source_name, has_xml in prepared:
-        xml_note = "vasprun.xml copied" if has_xml else "no vasprun.xml"
-        print(f"  {path} (from {source_name}, {xml_note})")
+    for path, source_name, energy_filename in prepared:
+        energy_note = f"{energy_filename} copied" if energy_filename else "no OUTCAR or vasprun.xml"
+        print(f"  {path} (from {source_name}, {energy_note})")
 
 
 if __name__ == "__main__":
